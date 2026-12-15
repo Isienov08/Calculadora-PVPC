@@ -9,9 +9,49 @@ const formatoDia = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
+const formatoHora = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Madrid',
+  hour: '2-digit',
+  hourCycle: 'h23',
+});
+
 /** Día (YYYY-MM-DD) en hora de España de un instante. */
 export function diaEspana(instante) {
   return formatoDia.format(new Date(instante));
+}
+
+/** Hora del día (0-23) en hora de España de un instante. */
+export function horaEspana(instante) {
+  return Number(formatoHora.format(new Date(instante)));
+}
+
+const HORAS_FRANJA = 3;
+
+/**
+ * Busca la franja de HORAS_FRANJA horas seguidas (dentro del día) con el precio medio
+ * más bajo y la de precio más alto, y qué parte del consumo cayó en cada una.
+ */
+function buscarFranjas(horasDia, consumoTotal) {
+  const validas = horasDia.every((h) => h.precioMedio !== null);
+  if (!validas) return { franjaBarata: null, franjaCara: null };
+
+  let barata = null;
+  let cara = null;
+  for (let desde = 0; desde <= 24 - HORAS_FRANJA; desde++) {
+    const tramo = horasDia.slice(desde, desde + HORAS_FRANJA);
+    const precio = tramo.reduce((s, h) => s + h.precioMedio, 0) / HORAS_FRANJA;
+    const consumo = tramo.reduce((s, h) => s + h.consumo, 0);
+    const franja = {
+      desde,
+      hasta: desde + HORAS_FRANJA,
+      precioMedio: precio,
+      consumo,
+      porcentajeConsumo: consumoTotal > 0 ? (consumo / consumoTotal) * 100 : 0,
+    };
+    if (!barata || precio < barata.precioMedio) barata = franja;
+    if (!cara || precio > cara.precioMedio) cara = franja;
+  }
+  return { franjaBarata: barata, franjaCara: cara };
 }
 
 /**
@@ -28,9 +68,12 @@ export function calcularCoste(registros, precios) {
   let sinPrecio = 0;
   let horaMasCara = null;
   let horaMasBarata = null;
+  const horas = Array.from({ length: 24 }, (_, hora) => ({ hora, consumo: 0, sumaPrecio: 0, nPrecios: 0 }));
 
   for (const { instante, kwh } of registros) {
     consumoTotal += kwh;
+    const h = horas[horaEspana(instante)];
+    h.consumo += kwh;
     const dia = diaEspana(instante);
     const d = dias.get(dia) ?? { fecha: dia, consumo: 0, coste: 0, horas: 0, horasSinPrecio: 0 };
     d.consumo += kwh;
@@ -45,6 +88,8 @@ export function calcularCoste(registros, precios) {
       costeTotal += coste;
       consumoConPrecio += kwh;
       d.coste += coste;
+      h.sumaPrecio += precio;
+      h.nPrecios += 1;
       if (!horaMasCara || precio > horaMasCara.precio) horaMasCara = { instante, precio };
       if (!horaMasBarata || precio < horaMasBarata.precio) horaMasBarata = { instante, precio };
     }
@@ -63,7 +108,15 @@ export function calcularCoste(registros, precios) {
     );
   }
 
+  const horasDia = horas.map(({ hora, consumo, sumaPrecio, nPrecios }) => ({
+    hora,
+    consumo,
+    precioMedio: nPrecios > 0 ? sumaPrecio / nPrecios : null,
+  }));
+
   return {
+    horasDia,
+    ...buscarFranjas(horasDia, consumoTotal),
     periodo: {
       inicio: registros[0].instante,
       fin: registros.at(-1).instante + UNA_HORA,

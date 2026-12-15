@@ -173,3 +173,81 @@ test('servidor: calcula a partir de un CSV y sirve la web', async () => {
     servidor.close();
   }
 });
+
+// ---------- Análisis por hora del día ----------
+
+test('agrupa por hora del día en hora de España y encuentra las franjas barata y cara', () => {
+  const inicio = t('2025-12-31T23:00:00Z'); // 00:00 del 1 de enero en España
+  const registros = Array.from({ length: 24 }, (_, i) => ({ instante: inicio + i * H, kwh: 1 }));
+  // Precio = 0.10 salvo 13-16 h (0.02) y 19-22 h (0.30)
+  const precios = new Map(registros.map((r, i) => [r.instante, i >= 13 && i < 16 ? 0.02 : i >= 19 && i < 22 ? 0.3 : 0.1]));
+  const r = calcularCoste(registros, precios);
+  assert.equal(r.horasDia.length, 24);
+  assert.equal(r.horasDia[0].consumo, 1);
+  assert.equal(r.franjaBarata.desde, 13);
+  assert.equal(r.franjaBarata.hasta, 16);
+  assert.equal(r.franjaCara.desde, 19);
+  assert.ok(Math.abs(r.franjaCara.porcentajeConsumo - 12.5) < 1e-9);
+});
+
+// ---------- Descarga por URL ----------
+
+import { normalizarUrl, descargarCsv } from '../src/descarga.js';
+
+test('URL: convierte enlaces de GitHub, Drive y Dropbox en descarga directa', () => {
+  assert.equal(
+    normalizarUrl('https://github.com/u/r/blob/main/datos/c.csv'),
+    'https://raw.githubusercontent.com/u/r/main/datos/c.csv',
+  );
+  assert.equal(
+    normalizarUrl('https://drive.google.com/file/d/ABC123/view?usp=sharing'),
+    'https://drive.google.com/uc?export=download&id=ABC123',
+  );
+  assert.match(normalizarUrl('https://www.dropbox.com/s/x/c.csv?dl=0'), /dl=1/);
+  assert.equal(normalizarUrl('ejemplo.com/c.csv'), 'https://ejemplo.com/c.csv');
+  assert.throws(() => normalizarUrl(''), ErrorUsuario);
+  assert.throws(() => normalizarUrl('ftp://x.com/a.csv'), /http/);
+});
+
+const respuestaFalsa = (status, cuerpo, tipo = 'text/csv') => async () => new Response(cuerpo, { status, headers: { 'content-type': tipo } });
+
+test('URL: descarga el CSV y da errores claros', async () => {
+  const ok = await descargarCsv('https://x.com/datos/mi-consumo.csv', { fetchImpl: respuestaFalsa(200, 'fecha_hora,consumo_kwh\n') });
+  assert.equal(ok.nombre, 'mi-consumo.csv');
+  assert.match(ok.texto, /fecha_hora/);
+
+  await assert.rejects(descargarCsv('https://x.com/a.csv', { fetchImpl: respuestaFalsa(404, '') }), /404/);
+  await assert.rejects(descargarCsv('https://x.com/a.csv', { fetchImpl: respuestaFalsa(403, '') }), /privado/);
+  await assert.rejects(
+    descargarCsv('https://x.com/a', { fetchImpl: respuestaFalsa(200, '<!DOCTYPE html><html></html>', 'text/html') }),
+    /página web/,
+  );
+  await assert.rejects(
+    descargarCsv('https://x.com/a.csv', { fetchImpl: respuestaFalsa(200, 'x'.repeat(100)), tamanoMaximo: 10 }),
+    /demasiado grande/,
+  );
+  await assert.rejects(
+    descargarCsv('https://x.com/a.csv', { fetchImpl: async () => { throw new TypeError('fetch failed'); } }),
+    /No se ha podido abrir/,
+  );
+});
+
+test('servidor: calcula a partir de una URL', async () => {
+  const servidor = crearServidor({
+    carpetaPublica: fileURLToPath(new URL('../public', import.meta.url)),
+    fuentePrecios: { preciosPorHora: async (horas) => new Map(horas.map((h) => [h, 0.1])) },
+    tokenConfigurado: () => true,
+    descargar: async (url) => ({ texto: 'fecha_hora,consumo_kwh\n2026-01-01T00:00:00+01:00,3\n', nombre: 'c.csv', url }),
+  });
+  await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
+  const base = `http://127.0.0.1:${servidor.address().port}`;
+  try {
+    const r = await fetch(`${base}/api/calcular-url`, { method: 'POST', body: JSON.stringify({ url: 'https://x.com/c.csv' }) });
+    const datos = await r.json();
+    assert.equal(r.status, 200);
+    assert.equal(datos.origen, 'c.csv');
+    assert.ok(Math.abs(datos.costeTotal - 0.3) < 1e-12);
+  } finally {
+    servidor.close();
+  }
+});

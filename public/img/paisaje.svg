@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 340" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Paisaje con aerogeneradores, placas solares y una casa con paneles en el tejado">
+  <style>
+    .rotor { animation: girar 7s linear infinite; transform-origin: 0 0; }
+    .rotor--b { animation-duration: 5.5s; }
+    .rotor--c { animation-duration: 8.5s; }
+    .brillo { animation: latir 5s ease-in-out infinite; transform-origin: 1185px 92px; }
+    .nube { animation: flotar 40s linear infinite alternate; }
+    @keyframes girar { to { transform: rotate(360deg); } }
+    @keyframes latir { 50% { transform: scale(1.12); opacity: .35; } }
+    @keyframes flotar { to { transform: translateX(60px); } }
+    @media (prefers-reduced-motion: reduce) { .rotor, .brillo, .nube { animation: none; } }
+  </style>
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b5c8a"/>
+      <stop offset="1" stop-color="#173a5c"/>
+    </linearGradient>
+    <linearGradient id="colinaLejana" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bfe6cc"/>
+      <stop offset="1" stop-color="#a5dcb8"/>
+    </linearGradient>
+    <linearGradient id="colinaMedia" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6cc791"/>
+      <stop offset="1" stop-color="#52b67c"/>
+    </linearGradient>
+    <linearGradient id="colinaCerca" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f9e6b"/>
+      <stop offset="1" stop-color="#22855a"/>
+    </linearGradient>
+    <g id="aspa"><path d="M0 0 L-3.2 -5 Q-2.6 -40 0 -78 Q2.6 -40 3.2 -5 Z" fill="#ffffff"/></g>
+    <g id="rotor">
+      <use href="#aspa"/>
+      <use href="#aspa" transform="rotate(120)"/>
+      <use href="#aspa" transform="rotate(240)"/>
+      <circle r="5" fill="#e2e8f0"/>
+    </g>
+  </defs>
+
+  <!-- Sol -->
+  <circle class="brillo" cx="1185" cy="92" r="78" fill="#fde68a" opacity=".22"/>
+  <circle cx="1185" cy="92" r="46" fill="#fcd34d"/>
+
+  <!-- Nubes -->
+  <g class="nube" fill="#ffffff" opacity=".9">
+    <path d="M150 88a22 22 0 0 1 42-8 18 18 0 0 1 30 14h-86a14 14 0 0 1 14-6z"/>
+    <path d="M760 54a18 18 0 0 1 34-6 14 14 0 0 1 24 11h-70a11 11 0 0 1 12-5z"/>
+  </g>
+
+  <!-- Colinas lejanas -->
+  <path d="M0 210 Q180 150 380 180 T760 170 T1120 160 T1440 175 V340 H0Z" fill="url(#colinaLejana)"/>
+
+  <!-- Aerogeneradores -->
+  <g>
+    <path d="M255 290 L259 140 L263 290 Z" fill="#f1f5f9"/>
+    <g transform="translate(259 140)"><g class="rotor"><use href="#rotor"/></g></g>
+  </g>
+  <g>
+    <path d="M396 280 L399.5 158 L403 280 Z" fill="#f1f5f9"/>
+    <g transform="translate(399.5 158) scale(.82)"><g class="rotor rotor--b"><use href="#rotor"/></g></g>
+  </g>
+  <g>
+    <path d="M532 285 L535 172 L538 285 Z" fill="#f1f5f9"/>
+    <g transform="translate(535 172) scale(.7)"><g class="rotor rotor--c"><use href="#rotor"/></g></g>
+  </g>
+  <g opacity=".75">
+    <path d="M1098 245 L1100.5 158 L1103 245 Z" fill="#f1f5f9"/>
+    <g transform="translate(1100.5 158) scale(.6)"><g class="rotor rotor--b"><use href="#rotor"/></g></g>
+  </g>
+
+  <!-- Colinas medias -->
+  <path d="M0 262 Q220 205 470 238 T930 222 T1440 228 V340 H0Z" fill="url(#colinaMedia)"/>
+
+  <!-- Huerto solar -->
+  <g>
+    <g transform="translate(52 236)">
+      <g id="filaPaneles">
+        <path d="M0 18 L14 0 H58 L44 18Z" fill="url(#panel)"/>
+        <path d="M48 18 L62 0 H106 L92 18Z" fill="url(#panel)"/>
+        <path d="M96 18 L110 0 H154 L140 18Z" fill="url(#panel)"/>
+        <path d="M144 18 L158 0 H202 L188 18Z" fill="url(#panel)"/>
+        <path d="M7 9 H51 M55 9 H99 M103 9 H147 M151 9 H195" stroke="#5b8fc4" stroke-width="1" opacity=".7"/>
+        <path d="M22 18 v6 M70 18 v6 M118 18 v6 M166 18 v6" stroke="#64748b" stroke-width="2"/>
+      </g>
+    </g>
+    <use href="#filaPaneles" transform="translate(26 262)"/>
+  </g>
+
+  <!-- Colina cercana -->
+  <path d="M0 300 Q260 262 560 288 T1100 280 T1440 290 V340 H0Z" fill="url(#colinaCerca)"/>
+
+  <!-- Casa con paneles solares -->
+  <g transform="translate(1235 222)">
+    <rect x="6" y="38" width="96" height="62" rx="3" fill="#fffaf0"/>
+    <path d="M-4 42 L54 0 L112 42 Z" fill="#c2410c"/>
+    <path d="M14 34 L44 12 L72 12 L44 34Z" fill="url(#panel)" transform="translate(14 0)"/>
+    <path d="M36 23 H74" stroke="#5b8fc4" stroke-width="1" opacity=".7"/>
+    <rect x="20" y="56" width="22" height="20" rx="2" fill="#7dd3fc"/>
+    <path d="M31 56 v20 M20 66 h22" stroke="#fffaf0" stroke-width="2"/>
+    <rect x="62" y="62" width="22" height="38" rx="2" fill="#9a3412"/>
+    <circle cx="79" cy="82" r="1.8" fill="#fcd34d"/>
+  </g>
+
+  <!-- Árboles -->
+  <g>
+    <rect x="246" y="286" width="5" height="22" fill="#7c4a24"/>
+    <circle cx="248.5" cy="276" r="20" fill="#1f7a52"/>
+    <circle cx="258" cy="268" r="13" fill="#2b9465"/>
+    <rect x="290" y="292" width="4" height="16" fill="#7c4a24"/>
+    <circle cx="292" cy="284" r="14" fill="#1a6e49"/>
+    <rect x="1178" y="282" width="5" height="22" fill="#7c4a24"/>
+    <circle cx="1180.5" cy="270" r="19" fill="#1f7a52"/>
+    <circle cx="1170" cy="264" r="11" fill="#2b9465"/>
+    <rect x="1390" y="290" width="4" height="15" fill="#7c4a24"/>
+    <circle cx="1392" cy="282" r="13" fill="#1a6e49"/>
+  </g>
+
+  <!-- Suelo -->
+  <path d="M0 322 Q360 305 720 318 T1440 314 V340 H0Z" fill="#1a6e49"/>
+</svg>

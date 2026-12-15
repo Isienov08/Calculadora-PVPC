@@ -4,6 +4,7 @@ import { join, extname, resolve, sep } from 'node:path';
 import { leerCsvConsumo } from './csv.js';
 import { calcularCoste } from './calculo.js';
 import { ErrorUsuario } from './errores.js';
+import { descargarCsv } from './descarga.js';
 
 const TAMANO_MAXIMO = 5 * 1024 * 1024; // 5 MB: de sobra para años de datos horarios
 
@@ -12,6 +13,8 @@ const TIPOS = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
   '.ico': 'image/x-icon',
 };
 
@@ -21,8 +24,16 @@ const TIPOS = {
  * @param {{preciosPorHora(horas:number[]):Promise<Map<number,number>>}} opciones.fuentePrecios
  * @param {() => boolean} opciones.tokenConfigurado
  */
-export function crearServidor({ carpetaPublica, fuentePrecios, tokenConfigurado }) {
+export function crearServidor({ carpetaPublica, fuentePrecios, tokenConfigurado, descargar = descargarCsv }) {
   const raiz = resolve(carpetaPublica);
+
+  async function calcularDesdeTexto(texto) {
+    const { registros, avisos: avisosCsv } = leerCsvConsumo(texto);
+    const precios = await fuentePrecios.preciosPorHora(registros.map((r) => r.instante));
+    const resultado = calcularCoste(registros, precios);
+    resultado.avisos = [...avisosCsv, ...resultado.avisos];
+    return resultado;
+  }
 
   return createServer(async (req, res) => {
     try {
@@ -35,10 +46,20 @@ export function crearServidor({ carpetaPublica, fuentePrecios, tokenConfigurado 
       if (url.pathname === '/api/calcular') {
         if (req.method !== 'POST') return enviarJson(res, 405, { error: 'Método no permitido.' });
         const texto = await leerCuerpo(req);
-        const { registros, avisos: avisosCsv } = leerCsvConsumo(texto);
-        const precios = await fuentePrecios.preciosPorHora(registros.map((r) => r.instante));
-        const resultado = calcularCoste(registros, precios);
-        resultado.avisos = [...avisosCsv, ...resultado.avisos];
+        return enviarJson(res, 200, await calcularDesdeTexto(texto));
+      }
+
+      if (url.pathname === '/api/calcular-url') {
+        if (req.method !== 'POST') return enviarJson(res, 405, { error: 'Método no permitido.' });
+        let direccion;
+        try {
+          direccion = JSON.parse(await leerCuerpo(req)).url;
+        } catch {
+          throw new ErrorUsuario('Petición no válida.');
+        }
+        const { texto, nombre } = await descargar(direccion, { tamanoMaximo: TAMANO_MAXIMO });
+        const resultado = await calcularDesdeTexto(texto);
+        resultado.origen = nombre;
         return enviarJson(res, 200, resultado);
       }
 
