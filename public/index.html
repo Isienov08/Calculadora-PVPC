@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculadora PVPC</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera__fila">
+      <div class="marca">
+        <img src="favicon.svg" alt="" width="32" height="32">
+        <span>Calculadora <strong>PVPC</strong></span>
+      </div>
+      <span class="cabecera__nota">Precios horarios de Red Eléctrica (ESIOS) · Península</span>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <!-- ============ PANTALLA 1: subir archivo ============ -->
+    <section id="pantalla-subida" class="pantalla" aria-labelledby="titulo-subida">
+      <div class="intro">
+        <h1 id="titulo-subida">¿Cuánto te ha costado la luz que has consumido?</h1>
+        <p>Sube el archivo con tu consumo por horas y calcularemos el coste de esa energía con el precio PVPC de cada hora.</p>
+      </div>
+
+      <div id="aviso-token" class="tarjeta aviso-token" hidden>
+        <h2>Falta un paso: configurar tu clave de ESIOS</h2>
+        <p>Para consultar los precios necesitamos tu token personal de ESIOS. Solo hay que hacerlo una vez:</p>
+        <ol>
+          <li>En la carpeta de la aplicación, haz una copia del archivo <code>.env.example</code> y llámala <code>.env</code>.</li>
+          <li>Ábrela con el Bloc de notas y sustituye <code>pon_aqui_tu_token</code> por tu token.</li>
+          <li>Guarda, cierra la aplicación y vuelve a abrirla.</li>
+        </ol>
+        <p class="pequeno">Tu token se queda solo en tu ordenador; no se muestra en esta página.</p>
+      </div>
+
+      <form id="formulario" class="tarjeta subida" novalidate>
+        <label id="zona-archivo" class="zona-archivo" for="archivo">
+          <input id="archivo" name="archivo" type="file" accept=".csv,text/csv" class="visualmente-oculto">
+          <svg class="zona-archivo__icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="zona-archivo__titulo" id="nombre-archivo">Arrastra aquí tu archivo CSV</span>
+          <span class="zona-archivo__sub" id="detalle-archivo">o <u>haz clic para elegirlo</u> desde tu ordenador</span>
+        </label>
+
+        <div id="error" class="error" role="alert" hidden></div>
+
+        <button id="boton-calcular" class="boton" type="submit" disabled>
+          <span class="boton__texto">Calcular coste</span>
+          <span class="boton__cargando" aria-hidden="true"></span>
+        </button>
+      </form>
+
+      <details class="tarjeta formato">
+        <summary>¿Qué archivo necesito?</summary>
+        <p>Un archivo <strong>CSV</strong> (se puede abrir con Excel) con <strong>una fila por cada hora</strong> y estas dos columnas:</p>
+        <table class="tabla tabla--ejemplo">
+          <thead><tr><th>fecha_hora</th><th>consumo_kwh</th></tr></thead>
+          <tbody>
+            <tr><td>2026-01-01T00:00:00+01:00</td><td>0.21</td></tr>
+            <tr><td>2026-01-01T01:00:00+01:00</td><td>0.16</td></tr>
+            <tr><td>2026-01-01T02:00:00+01:00</td><td>0.15</td></tr>
+          </tbody>
+        </table>
+        <ul>
+          <li>La primera línea debe ser exactamente <code>fecha_hora,consumo_kwh</code>.</li>
+          <li>La fecha lleva la hora y la zona horaria (<code>+01:00</code> en invierno, <code>+02:00</code> en verano).</li>
+          <li>El consumo va en kWh, con punto decimal.</li>
+          <li>El periodo puede ser cualquiera: unos días, un mes o varios.</li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- ============ PANTALLA 2: resultados ============ -->
+    <section id="pantalla-resultados" class="pantalla" aria-labelledby="titulo-resultados" hidden>
+      <button id="boton-volver" class="boton-secundario" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Calcular otro archivo
+      </button>
+
+      <h1 id="titulo-resultados" class="visualmente-oculto">Resultados</h1>
+
+      <div class="destacado tarjeta">
+        <p class="destacado__etiqueta">Coste de la energía consumida</p>
+        <p class="destacado__cifra" id="res-coste">—</p>
+        <p class="destacado__frase" id="res-frase"></p>
+      </div>
+
+      <div id="res-avisos" class="avisos" hidden></div>
+
+      <div class="cifras">
+        <div class="tarjeta cifra"><span class="cifra__etiqueta">Consumo total</span><span class="cifra__valor" id="res-consumo">—</span></div>
+        <div class="tarjeta cifra"><span class="cifra__etiqueta">Precio medio pagado</span><span class="cifra__valor" id="res-precio-medio">—</span></div>
+        <div class="tarjeta cifra"><span class="cifra__etiqueta">Hora más cara</span><span class="cifra__valor" id="res-cara">—</span><span class="cifra__sub" id="res-cara-cuando"></span></div>
+        <div class="tarjeta cifra"><span class="cifra__etiqueta">Hora más barata</span><span class="cifra__valor" id="res-barata">—</span><span class="cifra__sub" id="res-barata-cuando"></span></div>
+      </div>
+
+      <div class="tarjeta">
+        <h2 class="tarjeta__titulo">Coste por día</h2>
+        <div id="grafico" class="grafico"></div>
+      </div>
+
+      <div class="tarjeta">
+        <h2 class="tarjeta__titulo">Desglose por día</h2>
+        <div class="tabla-scroll">
+          <table class="tabla">
+            <thead><tr><th scope="col">Día</th><th scope="col" class="num">Consumo</th><th scope="col" class="num">Coste</th><th scope="col" class="num">Precio medio</th></tr></thead>
+            <tbody id="res-tabla"></tbody>
+            <tfoot><tr><th scope="row">Total</th><td class="num" id="res-tot-consumo"></td><td class="num" id="res-tot-coste"></td><td class="num" id="res-tot-precio"></td></tr></tfoot>
+          </table>
+        </div>
+        <p class="pequeno" id="res-registros"></p>
+      </div>
+
+      <p class="aclaracion">
+        <strong>Importante:</strong> esto es solo el coste de la energía consumida (kWh × precio PVPC de cada hora, sin impuestos).
+        No es tu factura completa: no incluye IVA, impuesto eléctrico, potencia contratada ni alquiler del contador.
+      </p>
+    </section>
+  </main>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

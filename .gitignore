@@ -1,0 +1,7 @@
+# Configuración local con el token de ESIOS (nunca se sube)
+.env
+
+# Precios PVPC ya descargados (caché local)
+datos/
+
+node_modules/

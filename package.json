@@ -1,0 +1,14 @@
+{
+  "name": "calculadora-pvpc",
+  "version": "1.0.0",
+  "description": "Calcula el coste de la energía consumida con los precios horarios PVPC de ESIOS",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}

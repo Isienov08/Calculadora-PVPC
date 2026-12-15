@@ -24,8 +24,7 @@ Nivel técnico del usuario: **bajo o nulo**. La aplicación debe ser sencilla de
    - Subiendo un archivo CSV desde la aplicación, o
    - Indicando la ruta de un archivo CSV (según la solución que se construya).
 2. **Leer el archivo CSV** y entender sus datos de consumo:
-   - Fecha
-   - Hora (o franja horaria)
+   - Fecha y hora del consumo (en un solo campo)
    - kWh consumidos
 3. **Detectar automáticamente el periodo de consumo** (fecha/hora de inicio y fin) a partir del archivo.
    - El periodo puede empezar y terminar **cualquier día** (no tiene por qué ser un mes natural).
@@ -67,25 +66,30 @@ La app se centra únicamente en: **consumo (kWh) × precio PVPC por hora = coste
 
 ### 5.1. Archivo CSV de consumo
 
-El usuario proporcionará un CSV con registros de consumo eléctrico. Como mínimo debe contener:
+El usuario proporcionará un CSV con registros de consumo eléctrico. El formato de referencia (según el ejemplo incluido en el repositorio: `consumo-ejemplo-enero-2026.csv`) es:
 
-- **Fecha** del consumo
-- **Hora** (o franja horaria) del consumo
-- **Consumo en kWh**
+- **Separador:** coma (`,`).
+- **Codificación:** texto plano (UTF-8 recomendado).
+- **Cabecera (primera línea):** `fecha_hora,consumo_kwh`
+- **Columnas:**
+  - `fecha_hora`: fecha y hora del consumo en formato ISO 8601 con zona horaria (ejemplo: `2026-01-01T00:00:00+01:00`).
+  - `consumo_kwh`: consumo de esa hora en kWh, con punto decimal (ejemplo: `0.21`).
+- **Frecuencia:** un registro por hora.
+- **Periodo:** puede ser cualquier rango de fechas (no tiene por qué ser un mes natural). El periodo se detecta automáticamente a partir del archivo.
 
 Notas importantes:
-- El formato exacto del CSV puede variar (separador, formato de fecha, nombre de columnas). La aplicación deberá intentar ser clara sobre el formato esperado y mostrar errores comprensibles si no puede leerlo.
-- El periodo puede ser de cualquier duración (unos días, semanas, un mes, etc.).
+- La aplicación debe aceptar este formato como mínimo.
+- Si en el futuro se soportan otros formatos (otro separador, fecha/hora en columnas separadas, otros nombres de columnas), la aplicación deberá indicarlo claramente y mostrar errores comprensibles si no puede leer el archivo.
 
-### 5.2. Ejemplo conceptual (no definitivo)
+### 5.2. Ejemplo real (formato aceptado)
 
-Ejemplo de cómo podría verse la información (solo ilustrativo):
+Ejemplo tomado del formato de `consumo-ejemplo-enero-2026.csv`:
 
-| Fecha       | Hora  | Consumo_kWh |
-|-------------|-------|-------------|
-| 2026-03-01  | 00:00 | 0.25        |
-| 2026-03-01  | 01:00 | 0.18        |
-| 2026-03-01  | 02:00 | 0.12        |
+| fecha_hora                  | consumo_kwh |
+|-----------------------------|-------------|
+| 2026-01-01T00:00:00+01:00   | 0.21        |
+| 2026-01-01T01:00:00+01:00   | 0.16        |
+| 2026-01-01T02:00:00+01:00   | 0.15        |
 
 ## 6. Datos externos necesarios (ESIOS)
 
@@ -99,11 +103,6 @@ Ejemplo de cómo podría verse la información (solo ilustrativo):
 - El token **no debe escribirse en el código ni subirse al repositorio**. Se configurará de forma segura (por ejemplo, en un archivo de configuración local o variable de entorno que no se publique).
 - La aplicación debe explicar de forma sencilla dónde colocar el token y qué hacer si falta o no es válido.
 
-### 6.2. Puntos a concretar
-
-- Cómo se consultan exactamente los datos de ESIOS (endpoint/indicador, formato, disponibilidad).
-- Qué precio concreto se usará (y si incluye o no determinados componentes), para que el resultado sea claro.
-- Qué hacer si falta un precio para una hora concreta (mostrar aviso, marcar el registro, etc.).
 
 ## 7. Resultado esperado (lo que debe ver el usuario)
 
@@ -134,7 +133,8 @@ El resultado debe presentarse en un lenguaje claro, por ejemplo:
 
 ## 9. Requisitos de experiencia (para un usuario no técnico)
 
-- Interfaz simple y clara.
+- Interfaz simple y clara, pero moderna y visualmente atractiva.
+- Dos pantallas una donde se gestione la subida del archivo y otra con los cálculos.
 - Mensajes de error comprensibles (sin tecnicismos).
 - Indicar claramente qué formato de archivo se espera.
 - Mostrar el resultado principal (coste total) de forma muy visible.
@@ -145,7 +145,7 @@ El resultado debe presentarse en un lenguaje claro, por ejemplo:
 
 La solución se considerará correcta cuando:
 
-- [ ] Permite cargar un CSV con consumo (fecha, hora, kWh).
+- [ ] Permite cargar un CSV con consumo en el formato de referencia (`fecha_hora,consumo_kwh`, con fecha/hora ISO 8601 y zona horaria).
 - [ ] Detecta correctamente el periodo real del archivo (inicio y fin).
 - [ ] Obtiene precios PVPC horarios para ese periodo.
 - [ ] Asocia cada consumo con el precio de su hora.
@@ -158,8 +158,9 @@ La solución se considerará correcta cuando:
 
 Estas suposiciones se tomarán como punto de partida hasta que se decida lo contrario:
 
-- El consumo viene en registros horarios (o convertibles a horarios).
-- Las horas del CSV y las horas de PVPC se pueden emparejar de forma fiable.
+- El consumo viene en registros horarios (un registro por hora), como en `consumo-ejemplo-enero-2026.csv`.
+- El CSV de referencia usa coma (`,`) como separador y punto (`.`) como separador decimal.
+- La columna `fecha_hora` incluye fecha, hora y zona horaria en formato ISO 8601 (ej. `2026-01-01T00:00:00+01:00`), lo que permite emparejarla con el precio PVPC de esa hora.
 - Se usará la zona horaria de España (incluyendo cambios de hora cuando aplique).
 - La moneda de salida es el euro (€).
 - El usuario podrá facilitar un **token de ESIOS** válido para consultar los precios.
@@ -168,25 +169,21 @@ Estas suposiciones se tomarán como punto de partida hasta que se decida lo cont
 
 Estas preguntas no bloquean empezar, pero conviene responderlas durante el proyecto:
 
-1. **Formato del CSV**
-   - ¿Cómo se llaman las columnas?
-   - ¿Qué formato tiene la fecha? (ej. `2026-03-01`, `01/03/2026`)
-   - ¿La hora viene como `00:00`, `1`, `00:00-01:00`, etc.?
-   - ¿El separador es coma (`,`) o punto y coma (`;`)?
-
-2. **Origen de los datos de consumo**
+1. **Formato del CSV (definido el formato de referencia)**
+   - Formato de referencia confirmado por `consumo-ejemplo-enero-2026.csv`: separador coma (`,`), cabecera `fecha_hora,consumo_kwh`, fecha/hora ISO 8601 con zona horaria y consumo en kWh con punto decimal.
+   - ¿Habrá que soportar otros formatos además de este (por ejemplo, CSV exportado por otras distribuidoras con `;`, fecha y hora separadas, u otros nombres de columnas)?
    - ¿El CSV lo descarga el usuario de su distribuidora? ¿De qué compañía? (esto ayuda a prever formatos)
 
-3. **Precios PVPC / ESIOS**
+2. **Precios PVPC / ESIOS**
    - ¿Hay que usar un indicador concreto de ESIOS?
    - ¿Se usará el precio con impuestos incluidos del PVPC o el precio de energía publicado por hora? (esto afecta al resultado; hay que dejarlo claro)
    - Confirmar que el usuario dispone (o solicitará) del **token de ESIOS** y definir cómo se lo dará a la aplicación de forma segura.
 
-4. **Presentación del resultado**
+3. **Presentación del resultado**
    - ¿Se quiere una web sencilla, una app de escritorio o una herramienta de línea de comandos?
    - ¿El resultado debe poder exportarse (PDF/CSV)?
 
-5. **Idioma**
+4. **Idioma**
    - ¿La aplicación debe estar en español solamente?
 
 ## 13. Glosario sencillo

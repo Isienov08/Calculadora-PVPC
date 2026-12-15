@@ -27,20 +27,47 @@ Este proyecto se va a construir **desde cero con ayuda de IA**.
 ## Estado actual
 
 - [x] Definir el contexto y la funcionalidad de la aplicación.
-- [ ] Confirmar el formato real del CSV de consumo.
-- [ ] Definir cómo se consultará ESIOS (y configurar el token de acceso).
-- [ ] Construir la aplicación.
-- [ ] Probar con un caso real.
+- [x] Confirmar el formato real del CSV de consumo (`fecha_hora,consumo_kwh`).
+- [x] Definir cómo se consultará ESIOS y configurar el token de acceso.
+- [x] Construir la aplicación (versión 1).
+- [x] Probar con un caso real: enero 2026 → 349,95 kWh y **54,64 €** (comprobado a mano).
+
+## Decisiones tomadas con el cliente
+
+| Tema | Decisión |
+|------|----------|
+| Tipo de aplicación | Web que se abre en el navegador del propio ordenador |
+| Precio | PVPC real de energía: indicador ESIOS **1001** ("Término de facturación de energía activa del PVPC 2.0TD"), sin impuestos |
+| Zona | Península (`geo_id` 8741) |
+| Idioma | Español |
+
+## Cómo usarla
+
+Necesitas tener instalado [Node.js](https://nodejs.org) (versión 22 o superior).
+
+1. **Solo la primera vez:** copia el archivo `.env.example` con el nombre `.env` y pon tu token de ESIOS en `ESIOS_TOKEN=...`.
+2. Haz **doble clic en `iniciar.bat`**. Se abre una ventana negra (el servidor) y, a los pocos segundos, el navegador con la calculadora.
+   - Alternativa desde una terminal en la carpeta del proyecto: `node server.js` y abrir <http://localhost:3000>.
+   - En PowerShell, `npm start` puede fallar con "la ejecución de scripts está deshabilitada"; en ese caso usa `npm.cmd start` o `node server.js`.
+3. Sube tu CSV de consumo y pulsa **Calcular coste**.
+
+Para cerrar la aplicación, cierra la ventana negra (o pulsa `Ctrl + C` en la terminal).
+
+## Cómo está construida
+
+- `server.js`: arranca un pequeño servidor local (solo accesible desde tu ordenador).
+- `src/csv.js`: lee y valida el CSV de consumo.
+- `src/esios.js`: descarga los precios PVPC de ESIOS y los guarda en `datos/` para no volver a pedirlos.
+- `src/calculo.js`: cruza consumo y precio de cada hora y calcula totales, desglose por día y estadísticas.
+- `public/`: la web (pantalla de subida y pantalla de resultados).
+- `test/`: pruebas automáticas (`npm test`).
+
+No usa librerías externas: solo Node.js.
 
 ## Nota sobre el acceso a ESIOS
 
-Para obtener los precios PVPC desde ESIOS se necesita un **token personal**. El token lo solicitará el cliente y se lo facilitará a la aplicación cuando se construya. 
+Para obtener los precios PVPC desde ESIOS se necesita un **token personal**.
 
-Por seguridad, el token **no se debe escribir en el código ni subir a este repositorio**. Se configurará de forma local (por ejemplo, en un archivo de configuración o variable de entorno ignorado por Git).
+Por seguridad, el token **no se escribe en el código ni se sube a este repositorio**: vive en el archivo `.env`, que Git ignora. La web nunca lo ve; solo lo usa el servidor local.
 
-## Siguiente paso
-
-Definir con un ejemplo real (anonimizado):
-- el formato del CSV de consumo que se aceptará,
-- el precio/indicador de ESIOS que se usará,
-- y una prueba manual de cálculo para validar el resultado.
+Siguiendo las condiciones de uso de REE, los precios descargados se guardan en `datos/precios-pvpc-peninsula.json` (también ignorado por Git), y la aplicación solo pide a ESIOS las horas que aún no tiene.
